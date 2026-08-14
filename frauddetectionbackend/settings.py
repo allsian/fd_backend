@@ -91,9 +91,17 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-AWS_ACCESS_KEY_ID = '123'
-AWS_SECRET_ACCESS_KEY = 'xyz'
-AWS_REGION = 'us-east-1'
+AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '123')
+AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', 'xyz')
+AWS_REGION = os.environ.get('AWS_REGION', 'us-east-1')
+
+# --- AI agent layer ---------------------------------------------------------
+# Claude powers the agents when ANTHROPIC_API_KEY is set; otherwise the agents
+# fall back to a deterministic mock so the demo always runs.
+ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY')
+AGENT_MODEL = os.environ.get('AGENT_MODEL', 'claude-opus-5')
+AGENT_EFFORT = os.environ.get('AGENT_EFFORT', 'high')
+FRAUD_S3_BUCKET = os.environ.get('FRAUD_S3_BUCKET', 'fraud-detection-esse')
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
