@@ -1,4 +1,5 @@
 aiobotocore==2.13.0
+anthropic>=0.69.0
 aiohttp==3.9.5
 aioitertools==0.11.0
 aiosignal==1.3.1

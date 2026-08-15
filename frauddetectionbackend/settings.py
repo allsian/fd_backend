@@ -91,9 +91,17 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-AWS_ACCESS_KEY_ID = '123'
-AWS_SECRET_ACCESS_KEY = 'xyz'
-AWS_REGION = 'us-east-1'
+AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '123')
+AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', 'xyz')
+AWS_REGION = os.environ.get('AWS_REGION', 'us-east-1')
+
+# --- AI agent layer ---------------------------------------------------------
+# Claude powers the agents when ANTHROPIC_API_KEY is set; otherwise the agents
+# fall back to a deterministic mock so the demo always runs.
+ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY')
+AGENT_MODEL = os.environ.get('AGENT_MODEL', 'claude-opus-5')
+AGENT_EFFORT = os.environ.get('AGENT_EFFORT', 'high')
+FRAUD_S3_BUCKET = os.environ.get('FRAUD_S3_BUCKET', 'fraud-detection-esse')
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
@@ -126,8 +134,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://localhost:5173",
-    "https://main.d19ucnefwiw00z.amplifyapp.com"
+    "https://main.d19ucnefwiw00z.amplifyapp.com",
+    "https://d1ygb0y6ox7vdy.cloudfront.net",
 ]
+
+# Allow additional origins to be added at deploy time without a code change,
+# e.g. CORS_EXTRA_ORIGINS="https://app.example.com,https://staging.example.com"
+_extra_origins = os.environ.get("CORS_EXTRA_ORIGINS", "")
+CORS_ALLOWED_ORIGINS += [o.strip() for o in _extra_origins.split(",") if o.strip()]
 
 
 CORS_ALLOW_CREDENTIALS = True
