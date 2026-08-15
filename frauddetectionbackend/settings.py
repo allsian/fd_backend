@@ -134,8 +134,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://localhost:5173",
-    "https://main.d19ucnefwiw00z.amplifyapp.com"
+    "https://main.d19ucnefwiw00z.amplifyapp.com",
+    "https://d1ygb0y6ox7vdy.cloudfront.net",
 ]
+
+# Allow additional origins to be added at deploy time without a code change,
+# e.g. CORS_EXTRA_ORIGINS="https://app.example.com,https://staging.example.com"
+_extra_origins = os.environ.get("CORS_EXTRA_ORIGINS", "")
+CORS_ALLOWED_ORIGINS += [o.strip() for o in _extra_origins.split(",") if o.strip()]
 
 
 CORS_ALLOW_CREDENTIALS = True

@@ -1,0 +1,787 @@
+<title>Fraud Agent Console</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    /* light palette (chosen: cool, blue-biased graphite) */
+    --ground: #e9edf2;
+    --surface: #ffffff;
+    --surface-2: #f3f6fa;
+    --surface-3: #eaeff6;
+    --ink: #131a24;
+    --ink-2: #3a4a5a;
+    --muted: #5c6b7a;
+    --line: #d9e0e9;
+    --line-strong: #c3ccd8;
+    --accent: #3552e6;
+    --accent-soft: #e5e9fd;
+    --accent-ink: #ffffff;
+    --fraud: #e03131;
+    --fraud-soft: #fbe4e4;
+    --review: #d9770a;
+    --review-soft: #fbeed6;
+    --clear: #0a8f63;
+    --clear-soft: #d8f2e7;
+    --shadow: 0 1px 2px rgba(19,26,36,.06), 0 8px 24px -12px rgba(19,26,36,.18);
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d131b;
+      --surface: #151e28;
+      --surface-2: #1a2530;
+      --surface-3: #202d3a;
+      --ink: #e8eef5;
+      --ink-2: #b7c4d2;
+      --muted: #8b99a8;
+      --line: #263443;
+      --line-strong: #33475a;
+      --accent: #7089ff;
+      --accent-soft: #1e2a49;
+      --accent-ink: #0d131b;
+      --fraud: #ff6b6b;
+      --fraud-soft: #3a2023;
+      --review: #ffb454;
+      --review-soft: #3a2e1a;
+      --clear: #37d39a;
+      --clear-soft: #16302a;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -14px rgba(0,0,0,.7);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0d131b;
+    --surface: #151e28;
+    --surface-2: #1a2530;
+    --surface-3: #202d3a;
+    --ink: #e8eef5;
+    --ink-2: #b7c4d2;
+    --muted: #8b99a8;
+    --line: #263443;
+    --line-strong: #33475a;
+    --accent: #7089ff;
+    --accent-soft: #1e2a49;
+    --accent-ink: #0d131b;
+    --fraud: #ff6b6b;
+    --fraud-soft: #3a2023;
+    --review: #ffb454;
+    --review-soft: #3a2e1a;
+    --clear: #37d39a;
+    --clear-soft: #16302a;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -14px rgba(0,0,0,.7);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  .mono { font-family: var(--mono); }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- shell ---------- */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 22px 20px 64px; }
+  header.top {
+    display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .mark {
+    width: 38px; height: 38px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--accent); color: var(--accent-ink);
+    box-shadow: var(--shadow);
+  }
+  .mark svg { width: 22px; height: 22px; display: block; }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; line-height: 1.1; }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.demo { background: var(--review); }
+  .dot.live { background: var(--clear); }
+
+  .icon-btn {
+    appearance: none; cursor: pointer;
+    width: 38px; height: 38px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink-2);
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ---------- layout ---------- */
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; margin-top: 22px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .pad { padding: 18px; }
+  .card + .card { margin-top: 16px; }
+
+  section.panel h2 { font-size: 12px; margin: 0 0 12px; }
+
+  /* case chips */
+  .cases { display: flex; flex-direction: column; gap: 8px; }
+  .case-chip {
+    text-align: left; cursor: pointer; width: 100%;
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink);
+    font-family: inherit; font-size: 14px;
+    transition: border-color .12s, background .12s;
+  }
+  .case-chip:hover { border-color: var(--line-strong); }
+  .case-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .case-chip .risk-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .case-chip small { display: block; color: var(--muted); font-size: 11.5px; }
+  .rd-high { background: var(--fraud); } .rd-med { background: var(--review); } .rd-low { background: var(--clear); }
+
+  /* fields */
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 4px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .field input {
+    font-family: var(--mono); font-size: 13px;
+    padding: 8px 9px; border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--ink);
+    width: 100%; min-width: 0;
+  }
+  .field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+
+  /* mode switch */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); }
+  .mode-btn {
+    cursor: pointer; border: 0; background: transparent; color: var(--ink-2);
+    font-family: var(--sans); font-size: 12.5px; font-weight: 600;
+    padding: 9px 6px; border-radius: 8px; text-align: center;
+  }
+  .mode-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+  .run {
+    margin-top: 14px; width: 100%; cursor: pointer;
+    border: 0; border-radius: 11px;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--sans); font-weight: 650; font-size: 15px;
+    padding: 12px 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  }
+  .run:hover { filter: brightness(1.05); }
+  .run:disabled { opacity: .6; cursor: progress; }
+  .run svg { width: 17px; height: 17px; }
+
+  /* live api */
+  .live-row { display: flex; align-items: center; gap: 10px; }
+  .switch { position: relative; width: 40px; height: 23px; flex: none; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch .track { position: absolute; inset: 0; background: var(--line-strong); border-radius: 999px; transition: background .15s; }
+  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .switch input:checked + .track { background: var(--clear); }
+  .switch input:checked + .track + .thumb { transform: translateX(17px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .base-url { margin-top: 10px; }
+  .base-url[hidden] { display: none; }
+  .hint { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+
+  /* ---------- output ---------- */
+  .out-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .out-head h2 { margin: 0; font-size: 15px; }
+  .provenance { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .empty { text-align: center; padding: 54px 20px; color: var(--muted); }
+  .empty svg { width: 40px; height: 40px; opacity: .5; margin-bottom: 12px; }
+  .empty p { margin: 0; font-size: 14px; }
+
+  /* stepper */
+  .stepper { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; font-family: var(--mono); font-size: 13px; color: var(--muted); opacity: .35; }
+  .step.on { opacity: 1; color: var(--ink); }
+  .step.done { opacity: 1; color: var(--ink-2); }
+  .step .s-ic { width: 18px; height: 18px; flex: none; display: grid; place-items: center; }
+  .step .spin { width: 13px; height: 13px; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  .step .chk { color: var(--clear); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+  /* verdict banner */
+  .verdict {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 16px 18px; border-radius: 12px;
+    border: 1px solid var(--line); margin-bottom: 16px;
+  }
+  .verdict.v-fraud { background: var(--fraud-soft); border-color: color-mix(in srgb, var(--fraud) 40%, transparent); }
+  .verdict.v-review { background: var(--review-soft); border-color: color-mix(in srgb, var(--review) 40%, transparent); }
+  .verdict.v-clear { background: var(--clear-soft); border-color: color-mix(in srgb, var(--clear) 40%, transparent); }
+  .badge {
+    font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .03em;
+    padding: 7px 13px; border-radius: 8px; white-space: nowrap;
+    color: #fff;
+  }
+  .badge.v-fraud { background: var(--fraud); } .badge.v-review { background: var(--review); } .badge.v-clear { background: var(--clear); }
+  .verdict .v-meta { display: flex; flex-direction: column; gap: 1px; }
+  .verdict .v-meta strong { font-size: 15px; }
+  .verdict .v-meta span { font-size: 12.5px; color: var(--ink-2); }
+  .verdict .v-conf { margin-left: auto; text-align: right; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  .verdict .v-conf b { display: block; font-size: 18px; color: var(--ink); text-transform: capitalize; }
+
+  .block { margin-top: 16px; }
+  .block > h3 { font-size: 12px; margin: 0 0 9px; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  /* model grid */
+  .models { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 560px) { .models { grid-template-columns: repeat(2, 1fr); } }
+  .model {
+    padding: 11px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface-2); text-align: center;
+  }
+  .model .mn { font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: .03em; }
+  .model .mv { font-family: var(--mono); font-weight: 700; font-size: 12.5px; margin-top: 5px; }
+  .model.f .mv { color: var(--fraud); } .model.n .mv { color: var(--clear); }
+  .consensus { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+  .tally { font-family: var(--mono); font-weight: 700; }
+
+  /* risk flags */
+  .flags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .flags li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; padding: 9px 11px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); }
+  .flags li .fmark { flex: none; margin-top: 1px; color: var(--review); }
+  .flags li.ok .fmark { color: var(--clear); }
+  .score-bar { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin: 4px 0 12px; }
+  .score-bar > i { display: block; height: 100%; border-radius: 999px; }
+
+  .prose { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); font-family: var(--mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 15px; }
+
+  /* panel */
+  .panelists { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .panelists { grid-template-columns: 1fr; } }
+  .panelist { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .panelist .p-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .panelist .p-role { font-weight: 650; font-size: 13.5px; text-transform: capitalize; }
+  .stance { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 3px 8px; border-radius: 6px; color: #fff; }
+  .stance.v-fraud { background: var(--fraud); } .stance.v-clear { background: var(--clear); } .stance.v-review { background: var(--review); }
+  .panelist p { margin: 0; font-size: 12.7px; line-height: 1.5; color: var(--ink-2); }
+  .lead { margin-top: 16px; }
+
+  /* chat */
+  .chat-log { display: flex; flex-direction: column; gap: 12px; max-height: 460px; overflow-y: auto; padding: 4px 2px; }
+  .msg { display: flex; gap: 10px; max-width: 92%; }
+  .msg .av { width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; text-align: right; }
+  .msg.user .av { background: var(--accent); color: var(--accent-ink); }
+  .msg.agent .av { background: var(--surface-3); color: var(--accent); }
+  .bubble { padding: 10px 13px; border-radius: 12px; font-size: 13.7px; line-height: 1.5; white-space: pre-wrap; }
+  .msg.user .bubble { background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+  .msg.agent .bubble { background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .chat-input { display: flex; gap: 9px; margin-top: 14px; }
+  .chat-input input { flex: 1; min-width: 0; font-family: var(--sans); font-size: 14px; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); }
+  .chat-input input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .chat-input button { flex: none; cursor: pointer; border: 0; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font-weight: 650; padding: 0 16px; }
+  .suggest { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+  .suggest button { cursor: pointer; font-family: var(--mono); font-size: 11.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); }
+  .suggest button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .err { color: var(--fraud); font-size: 13px; font-family: var(--mono); background: var(--fraud-soft); border: 1px solid color-mix(in srgb, var(--fraud) 35%, transparent); border-radius: 10px; padding: 12px 14px; }
+
+  footer.foot { margin-top: 30px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  footer.foot code { font-family: var(--mono); background: var(--surface); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M7.5 10.5h6M10.5 7.5v6" opacity=".55"/></svg>
+      </div>
+      <div>
+        <h1>Fraud Agent Console</h1>
+        <p>AI agents that investigate PPP loans with the ML fraud models as tools</p>
+      </div>
+    </div>
+    <span class="status-pill" id="statusPill"><span class="dot demo" id="statusDot"></span><span id="statusText">Demo engine</span></span>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+  </header>
+
+  <div class="grid">
+    <!-- ============ LEFT: case file ============ -->
+    <div>
+      <section class="card pad panel">
+        <h2 class="eyebrow">Case file</h2>
+        <div class="cases" id="cases"></div>
+
+        <div class="fields" id="fields" style="margin-top:14px"></div>
+      </section>
+
+      <section class="card pad panel">
+        <h2 class="eyebrow">Agent</h2>
+        <div class="modes" role="group" aria-label="Agent mode">
+          <button class="mode-btn" data-mode="investigate" aria-pressed="true">Investigator</button>
+          <button class="mode-btn" data-mode="panel" aria-pressed="false">Panel</button>
+          <button class="mode-btn" data-mode="chat" aria-pressed="false">Analyst</button>
+        </div>
+        <button class="run" id="runBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3Z"/></svg>
+          <span id="runLabel">Run investigation</span>
+        </button>
+        <p class="hint" id="modeHint"></p>
+      </section>
+
+      <section class="card pad panel">
+        <h2 class="eyebrow">Backend</h2>
+        <div class="live-row">
+          <label class="switch"><input type="checkbox" id="liveToggle"><span class="track"></span><span class="thumb"></span></label>
+          <div><strong style="font-size:13.5px">Live API</strong><div class="hint" style="margin:0">Off = built-in demo engine</div></div>
+        </div>
+        <div class="base-url" id="baseWrap" hidden>
+          <div class="field full"><label for="baseUrl">API base URL</label><input id="baseUrl" value="http://localhost:8000" spellcheck="false"></div>
+        </div>
+        <p class="hint">The demo engine mirrors the Django agents in the browser, so this page always works. Live API calls the real endpoints — allowed only from an origin in the backend's CORS list.</p>
+      </section>
+    </div>
+
+    <!-- ============ RIGHT: output ============ -->
+    <section class="card pad" style="min-height:420px">
+      <div class="out-head">
+        <h2 id="outTitle">Investigator</h2>
+        <span class="provenance" id="outProv"></span>
+      </div>
+      <div id="output">
+        <div class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+          <p>Pick a case and run an agent to begin.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    Endpoints: <code>/api/agent/investigate/</code> · <code>/api/agent/panel/</code> · <code>/api/agent/chat/</code> — set <code>ANTHROPIC_API_KEY</code> on the backend for live Claude reasoning.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt != null) n.textContent = txt; return n; };
+const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
+const num = v => { const f = parseFloat(String(v==null?"":v).replace(/[$,]/g,"").trim()); return isNaN(f) ? 0 : f; };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
+
+/* ---------------- sample cases ---------------- */
+const CASES = [
+  { id: "ghost", name: "Ghost Consulting LLC", risk: "high", sub: "Shell-company profile",
+    loan: { BorrowerName:"Ghost Consulting LLC", BorrowerState:"FL", InitialApprovalAmount:"980000", CurrentApprovalAmount:"980000",
+      JobsReported:"1", PROCEED_Per_Job:"980000", PAYROLL_PROCEED_pct:"20", ForgivenPercentage:"100", ForgivenessAmount:"980000",
+      BusinessAgeDescription:"New Business or 2 years or less" } },
+  { id: "bakery", name: "Riverside Family Bakery", risk: "low", sub: "Established, clean",
+    loan: { BorrowerName:"Riverside Family Bakery", BorrowerState:"OH", InitialApprovalAmount:"84000", CurrentApprovalAmount:"84000",
+      JobsReported:"11", PROCEED_Per_Job:"7636", PAYROLL_PROCEED_pct:"92", ForgivenPercentage:"100", ForgivenessAmount:"84000",
+      BusinessAgeDescription:"Existing or more than 2 years old" } },
+  { id: "apex", name: "Apex Logistics Partners", risk: "med", sub: "Borderline — split opinions",
+    loan: { BorrowerName:"Apex Logistics Partners", BorrowerState:"TX", InitialApprovalAmount:"320000", CurrentApprovalAmount:"320000",
+      JobsReported:"4", PROCEED_Per_Job:"78000", PAYROLL_PROCEED_pct:"65", ForgivenPercentage:"100", ForgivenessAmount:"320000",
+      BusinessAgeDescription:"Existing or more than 2 years old" } },
+];
+const FIELDS = [
+  ["BorrowerName","Borrower", true], ["BorrowerState","State", false],
+  ["InitialApprovalAmount","Initial approval", false], ["CurrentApprovalAmount","Current approval", false],
+  ["JobsReported","Jobs reported", false], ["PROCEED_Per_Job","Proceeds / job", false],
+  ["PAYROLL_PROCEED_pct","Payroll %", false], ["ForgivenPercentage","Forgiven %", false],
+  ["ForgivenessAmount","Forgiven amount", false], ["BusinessAgeDescription","Business age", true],
+];
+
+/* ---------------- demo engine (mirrors fraudapp/agents) ---------------- */
+function heuristic(loan) {
+  const flags = []; let score = 0;
+  const initial = num(loan.InitialApprovalAmount), forgiven = num(loan.ForgivenessAmount),
+        jobs = num(loan.JobsReported), perJob = num(loan.PROCEED_Per_Job),
+        payroll = num(loan.PAYROLL_PROCEED_pct), forgivenPct = num(loan.ForgivenPercentage),
+        current = num(loan.CurrentApprovalAmount) || initial;
+  if (perJob > 100000) { flags.push(`Proceeds per job (${fmt(perJob)}) far exceed the PPP per-employee cap`); score += 30; }
+  else if (perJob > 60000) { flags.push(`Elevated proceeds per job (${fmt(perJob)})`); score += 15; }
+  if (jobs <= 1 && initial > 150000) { flags.push(`Only ${jobs} job(s) reported against a ${fmt(initial)} loan`); score += 25; }
+  if (payroll && payroll < 60) { flags.push(`Payroll is only ${payroll.toFixed(0)}% of proceeds (PPP expects the bulk on payroll)`); score += 15; }
+  if (forgivenPct >= 100 && forgiven > 150000) { flags.push(`100% forgiveness on a ${fmt(forgiven)} loan`); score += 10; }
+  if (initial >= 20000 && initial % 10000 === 0) { flags.push(`Loan amount is a round number (${fmt(initial)})`); score += 5; }
+  if (current && initial && current - initial > 0.15 * initial) { flags.push(`Approved amount grew from ${fmt(initial)} to ${fmt(current)} after the fact`); score += 10; }
+  const age = String(loan.BusinessAgeDescription || "").toLowerCase();
+  if (age.includes("new") || age.includes("less than")) { flags.push(`Newly formed business (${loan.BusinessAgeDescription})`); score += 10; }
+  score = Math.min(score, 100);
+  if (!flags.length) flags.push("No rule-based red flags detected");
+  return { flags, score };
+}
+function toolRunModels(loan) {
+  const { score } = heuristic(loan);
+  const verdict = score >= 40 ? "Fraud" : "No Fraud";
+  const names = ["XGBoost","LightGBM","RandomForest","LogisticRegression"];
+  const per_model = {}; names.forEach(n => per_model[n] = verdict);
+  const fraud_votes = verdict === "Fraud" ? 4 : 0;
+  return { per_model, fraud_votes, model_count: 4, consensus: verdict, agreement: "unanimous", source: "demo_heuristic" };
+}
+function toolRisk(loan) {
+  const { flags, score } = heuristic(loan);
+  const band = score >= 50 ? "high" : score >= 25 ? "medium" : "low";
+  return { risk_score: score, risk_band: band, flags, borrower: loan.BorrowerName };
+}
+function demoInvestigate(loan) {
+  const models = toolRunModels(loan), risk = toolRisk(loan);
+  const s = risk.risk_score;
+  const verdict = s >= 50 ? "Likely fraud" : s >= 25 ? "Needs review" : "Likely legitimate";
+  const conf = (s >= 65 || s <= 10) ? "high" : s >= 30 ? "medium" : "low";
+  const top = risk.flags.slice(0, 3).map(f => "  • " + f).join("\n");
+  const rec = s >= 50 ? "Escalate to a human investigator; preserve the loan record and the flags cited."
+    : s >= 25 ? "Route for manual review — the signals are suggestive but not conclusive."
+    : "No action beyond routine monitoring; document that the screen came back clean.";
+  const analysis =
+`VERDICT: ${verdict}
+CONFIDENCE: ${conf} — model ensemble is ${models.agreement} (${models.consensus}), rule-based risk is ${risk.risk_band} (${s}/100).
+KEY FACTORS:
+${top}
+RECOMMENDATION: ${rec}`;
+  return { agent:"investigator", borrower: loan.BorrowerName, verdict:
+      verdict.includes("fraud") ? "Fraud" : verdict.includes("legit") ? "No Fraud" : "Needs review",
+      analysis, tool_trace: [
+        { tool:"run_fraud_models", input:{loan:"<loan>"}, result: models },
+        { tool:"assess_risk_factors", input:{loan:"<loan>"}, result: risk },
+      ], provider:"demo", model:null };
+}
+function demoPanel(loan) {
+  const models = toolRunModels(loan), risk = toolRisk(loan), s = risk.risk_score;
+  const roles = {
+    investigator: { stance: s >= 25 ? "Fraud" : "No Fraud",
+      opinion: `Building the case: the ensemble returns ${models.consensus} and the screen scores ${s}/100 (${risk.risk_band}). ${risk.flags[0]}. On the evidence I lean ${s>=25?"toward fraud":"legitimate"}.` },
+    skeptic: { stance: s >= 60 ? "Fraud" : "No Fraud",
+      opinion: `Pushing back: ${s>=60?"even discounting benign explanations the signals are hard to explain away":"several flags have plausible legitimate readings and the evidence is thinner than it looks"}. I'd guard against a false positive and call it ${s>=60?"fraud":"no fraud"}.` },
+    compliance: { stance: risk.risk_band === "high" ? "Fraud" : "No Fraud",
+      opinion: `Process view: ${risk.risk_band==="high"?"this clears the threshold that requires escalation and documentation":"nothing here mandates escalation, but keep the screen on file"}. Stance: ${risk.risk_band==="high"?"fraud":"no fraud"}.` },
+  };
+  const list = Object.entries(roles).map(([role, v]) => ({ role, verdict: v.stance, opinion: v.opinion }));
+  const fraud = list.filter(f => f.verdict === "Fraud").length;
+  const escalate = fraud * 2 >= list.length && fraud > 0;
+  const dissent = list.filter(f => (escalate ? f.verdict !== "Fraud" : f.verdict === "Fraud")).map(f => f.role);
+  const decision =
+`DECISION: ${escalate ? "Escalate for investigation" : "Clear"}
+RATIONALE: ${fraud} of ${list.length} panelists flagged fraud; the ensemble is ${models.consensus} and rule-based risk is ${risk.risk_band}. ${escalate ? "The weight of evidence justifies a human investigation." : "The evidence does not meet the bar for escalation."}
+DISSENT: ${dissent.length ? dissent.join(", ") + " disagreed; noted but did not change the decision." : "none"}`;
+  return { agent:"panel", borrower: loan.BorrowerName, panel:list, vote:{fraud, panelists:list.length}, decision, provider:"demo", model:null };
+}
+function demoChat(message, loan) {
+  const q = message.toLowerCase();
+  const wantsPop = /(how many|average|mean|most|which state|distribution|dataset|population|common)/.test(q);
+  if (wantsPop) {
+    return { reply: `In demo mode I don't have the dataset loaded — population statistics (counts, state distribution, average approval) require the live backend and the S3-hosted dataset. Flip on Live API to ask those.\n\nI can fully analyze the loaded case, "${loan.BorrowerName}", right now — ask me why it's risky.`, tool_trace: [] };
+  }
+  const risk = toolRisk(loan), models = toolRunModels(loan);
+  const verdict = risk.risk_score >= 50 ? "likely fraudulent" : risk.risk_score >= 25 ? "worth a manual review" : "likely legitimate";
+  return { reply: `Looking at ${loan.BorrowerName}: the four models reach ${models.consensus} and my rule-based screen scores it ${risk.risk_score}/100 (${risk.risk_band} risk), so I'd call it ${verdict}.\n\nWhat's driving that: ${risk.flags[0]}${risk.flags.length>1?"; "+risk.flags[1].toLowerCase():""}.`,
+    tool_trace: [ { tool:"assess_risk_factors", input:{loan:"<loan>"}, result: risk } ] };
+}
+
+/* ---------------- live API ---------------- */
+async function callAPI(path, body) {
+  const base = $("#baseUrl").value.replace(/\/+$/,"");
+  const res = await fetch(base + path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const json = await res.json();
+  return json.payload || json;
+}
+
+/* ---------------- state ---------------- */
+const state = { caseId: "ghost", mode: "investigate", live: false, chat: [] };
+function currentLoan() {
+  const loan = {};
+  $$("#fields input").forEach(i => loan[i.dataset.key] = i.value);
+  return loan;
+}
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+/* ---------------- rendering ---------------- */
+const verdictClass = v => { const t = String(v||"").toLowerCase();
+  if (t.includes("no fraud") || t.includes("legit") || t.includes("clear")) return "v-clear";
+  if (t.includes("fraud") || t.includes("escalate")) return "v-fraud";
+  return "v-review"; };
+const verdictLabel = v => { const t = String(v||"").toLowerCase();
+  if (t.includes("no fraud") || t.includes("legit")) return "NO FRAUD";
+  if (t.includes("escalate")) return "ESCALATE";
+  if (t.includes("clear")) return "CLEAR";
+  if (t.includes("fraud")) return "FRAUD"; return "REVIEW"; };
+
+function traceModels(trace) { const t = (trace||[]).find(x => x.tool === "run_fraud_models"); return t && t.result; }
+function traceRisk(trace) { const t = (trace||[]).find(x => x.tool === "assess_risk_factors"); return t && t.result; }
+
+function renderModels(m) {
+  const b = el("div", "block");
+  b.append(el("h3", null, "Model ensemble"));
+  const grid = el("div", "models");
+  Object.entries(m.per_model).forEach(([n, v]) => {
+    const cell = el("div", "model " + (v === "Fraud" ? "f" : "n"));
+    cell.append(el("div", "mn", n)); cell.append(el("div", "mv", v));
+    grid.append(cell);
+  });
+  b.append(grid);
+  const c = el("div", "consensus");
+  c.append(el("span", "tally", `${m.fraud_votes}/${m.model_count}`));
+  c.append(el("span", null, `flag fraud — consensus ${m.consensus}, ${m.agreement}`));
+  const src = el("span", "eyebrow"); src.style.marginLeft = "auto"; src.textContent = "source: " + m.source;
+  c.append(src);
+  b.append(c);
+  return b;
+}
+function renderRisk(r) {
+  const b = el("div", "block");
+  b.append(el("h3", null, `Rule-based screen — ${r.risk_band} (${r.risk_score}/100)`));
+  const bar = el("div", "score-bar");
+  const fill = el("i"); fill.style.width = r.risk_score + "%";
+  fill.style.background = r.risk_band === "high" ? "var(--fraud)" : r.risk_band === "medium" ? "var(--review)" : "var(--clear)";
+  bar.append(fill); b.append(bar);
+  const ul = el("ul", "flags");
+  const clean = r.flags.length === 1 && /no rule-based/i.test(r.flags[0]);
+  r.flags.forEach(f => {
+    const li = el("li", clean ? "ok" : "");
+    const mk = el("span", "fmark");
+    mk.innerHTML = clean
+      ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
+    li.append(mk); li.append(el("span", null, f)); ul.append(li);
+  });
+  b.append(ul); return b;
+}
+
+function renderInvestigate(p) {
+  const out = document.createDocumentFragment();
+  const m = traceModels(p.tool_trace), r = traceRisk(p.tool_trace);
+  const vb = el("div", "verdict " + verdictClass(p.verdict));
+  vb.append(el("span", "badge " + verdictClass(p.verdict), verdictLabel(p.verdict)));
+  const meta = el("div", "v-meta");
+  meta.append(el("strong", null, p.borrower || "Loan"));
+  meta.append(el("span", null, r ? `${r.risk_band} risk · ${r.risk_score}/100` : "investigated"));
+  vb.append(meta);
+  if (r) { const conf = el("div", "v-conf"); conf.innerHTML = `score<b>${r.risk_score}</b>`; vb.append(conf); }
+  out.append(vb);
+  if (m) out.append(renderModels(m));
+  if (r) out.append(renderRisk(r));
+  const b = el("div", "block"); b.append(el("h3", null, "Agent analysis"));
+  b.append(el("div", "prose", p.analysis || "")); out.append(b);
+  return out;
+}
+function renderPanel(p) {
+  const out = document.createDocumentFragment();
+  const grid = el("div", "block");
+  grid.append(el("h3", null, "Panel opinions"));
+  const row = el("div", "panelists");
+  (p.panel || []).forEach(pl => {
+    const card = el("div", "panelist");
+    const top = el("div", "p-top");
+    top.append(el("div", "p-role", pl.role));
+    top.append(el("span", "stance " + verdictClass(pl.verdict), verdictLabel(pl.verdict)));
+    card.append(top); card.append(el("p", null, pl.opinion));
+    row.append(card);
+  });
+  grid.append(row); out.append(grid);
+  const decClass = /escalate/i.test(p.decision) ? "v-fraud" : "v-clear";
+  const lead = el("div", "verdict lead " + decClass);
+  lead.append(el("span", "badge " + decClass, /escalate/i.test(p.decision) ? "ESCALATE" : "CLEAR"));
+  const meta = el("div", "v-meta");
+  meta.append(el("strong", null, "Lead decision"));
+  meta.append(el("span", null, `vote ${p.vote.fraud}/${p.vote.panelists} for fraud`));
+  lead.append(meta); out.append(lead);
+  const b = el("div", "block"); b.append(el("h3", null, "Synthesis"));
+  b.append(el("div", "prose", p.decision || "")); out.append(b);
+  return out;
+}
+
+/* stepper animation */
+async function runStepper(steps, host) {
+  const ul = el("ul", "stepper");
+  const items = steps.map(txt => {
+    const li = el("li", "step");
+    const ic = el("span", "s-ic"); li.append(ic); li.append(el("span", null, txt));
+    ul.append(li); return { li, ic };
+  });
+  host.innerHTML = ""; host.append(ul);
+  for (let i = 0; i < items.length; i++) {
+    items[i].li.className = "step on";
+    items[i].ic.innerHTML = '<span class="spin"></span>';
+    await sleep(360 + Math.random()*220);
+    items[i].li.className = "step done";
+    items[i].ic.innerHTML = '<span class="chk"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>';
+  }
+  await sleep(150);
+}
+
+/* ---------------- chat rendering ---------------- */
+function renderChat() {
+  const out = $("#output"); out.innerHTML = "";
+  const log = el("div", "chat-log");
+  if (!state.chat.length) {
+    const hi = el("div", "msg agent");
+    hi.append(el("div", "av", "AI"));
+    hi.append(el("div", "bubble", `I'm the data-analyst agent. Ask me about the loaded case (${$("#fields input[data-key='BorrowerName']").value}) or the fraud dataset.`));
+    log.append(hi);
+  }
+  state.chat.forEach(m => {
+    const row = el("div", "msg " + m.role);
+    row.append(el("div", "av", m.role === "user" ? "YOU" : "AI"));
+    row.append(el("div", "bubble", m.text));
+    log.append(row);
+  });
+  out.append(log);
+  const sug = el("div", "suggest");
+  ["Why is this loan risky?", "How many loans are in the dataset?", "Score the loaded case"].forEach(t => {
+    const btn = el("button", null, t); btn.onclick = () => sendChat(t); sug.append(btn);
+  });
+  out.append(sug);
+  const row = el("div", "chat-input");
+  const input = el("input"); input.placeholder = "Ask the analyst…"; input.id = "chatInput";
+  input.addEventListener("keydown", e => { if (e.key === "Enter") sendChat(input.value); });
+  const send = el("button", null, "Send"); send.onclick = () => sendChat(input.value);
+  row.append(input); row.append(send); out.append(row);
+  log.scrollTop = log.scrollHeight;
+}
+async function sendChat(text) {
+  text = (text || "").trim(); if (!text) return;
+  state.chat.push({ role: "user", text });
+  renderChat();
+  const loan = currentLoan();
+  let payload;
+  try {
+    if (state.live) payload = await callAPI("/api/agent/chat/", { message: text, loan, history: [] });
+    else { await sleep(280); payload = demoChat(text, loan); }
+    state.chat.push({ role: "agent", text: payload.reply });
+  } catch (e) {
+    state.chat.push({ role: "agent", text: "⚠︎ Live API error: " + e.message + "\nThe request was blocked or the backend is unreachable (CORS allows only whitelisted origins). Turn off Live API to use the demo engine." });
+  }
+  renderChat();
+}
+
+/* ---------------- run ---------------- */
+async function run() {
+  if (state.mode === "chat") { renderChat(); return; }
+  const btn = $("#runBtn"); btn.disabled = true;
+  const out = $("#output"); const loan = currentLoan();
+  const steps = state.mode === "investigate"
+    ? ["investigator · read loan record", "call run_fraud_models", "call assess_risk_factors", "weigh evidence → verdict"]
+    : ["investigator · argue the case", "skeptic · challenge the evidence", "compliance · assess process", "lead · synthesize decision"];
+  try {
+    if (state.live) {
+      out.innerHTML = ""; out.append(el("div", "prose", "Calling live API…"));
+      const payload = await callAPI(state.mode === "investigate" ? "/api/agent/investigate/" : "/api/agent/panel/", { loan });
+      out.innerHTML = "";
+      out.append(state.mode === "investigate" ? renderInvestigate(payload) : renderPanel(payload));
+      setProv(payload);
+    } else {
+      await runStepper(steps, out);
+      const payload = state.mode === "investigate" ? demoInvestigate(loan) : demoPanel(loan);
+      out.innerHTML = "";
+      out.append(state.mode === "investigate" ? renderInvestigate(payload) : renderPanel(payload));
+      setProv(payload);
+    }
+  } catch (e) {
+    out.innerHTML = "";
+    out.append(el("div", "err", "Live API error: " + e.message + "  ·  The browser blocked the request (CORS) or the backend is down. Turn off Live API to run the built-in demo."));
+  } finally { btn.disabled = false; }
+}
+function setProv(p) {
+  const prov = p.provider === "claude" ? `Claude · ${p.model || "live"}` : (state.live ? "live · mock provider" : "demo engine");
+  $("#outProv").textContent = prov;
+}
+
+/* ---------------- wiring ---------------- */
+function buildCases() {
+  const host = $("#cases"); host.innerHTML = "";
+  CASES.forEach(c => {
+    const btn = el("button", "case-chip");
+    btn.setAttribute("aria-pressed", c.id === state.caseId);
+    btn.dataset.id = c.id;
+    const dot = el("span", "risk-dot rd-" + (c.risk === "high" ? "high" : c.risk === "med" ? "med" : "low"));
+    const label = el("span"); label.append(el("span", null, c.name)); label.append(el("small", null, c.sub));
+    btn.append(dot); btn.append(label);
+    btn.onclick = () => { state.caseId = c.id; loadCase(c); syncCaseChips(); };
+    host.append(btn);
+  });
+}
+function syncCaseChips() { $$("#cases .case-chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === state.caseId)); }
+function buildFields() {
+  const host = $("#fields"); host.innerHTML = "";
+  FIELDS.forEach(([key, label, full]) => {
+    const f = el("div", "field" + (full ? " full" : ""));
+    const l = el("label"); l.textContent = label; l.setAttribute("for", "f_" + key);
+    const i = el("input"); i.id = "f_" + key; i.dataset.key = key; i.spellcheck = false;
+    f.append(l); f.append(i); host.append(f);
+  });
+}
+function loadCase(c) { FIELDS.forEach(([k]) => { const i = $(`#fields input[data-key='${k}']`); if (i) i.value = c.loan[k] || ""; }); state.chat = []; }
+
+function setMode(mode) {
+  state.mode = mode;
+  $$(".mode-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  const map = { investigate: ["Investigator", "Run investigation", "One agent works the loan end to end: runs the ML ensemble and the rule-based screen, then returns a reasoned verdict."],
+    panel: ["Review panel", "Convene panel", "Three specialists — investigator, skeptic, compliance — examine the loan, then a lead agent synthesizes the decision."],
+    chat: ["Data analyst", "Open chat", "Chat over the dataset and the loaded loan. Population questions need the live backend; loan questions run locally."] };
+  $("#outTitle").textContent = map[mode][0];
+  $("#runLabel").textContent = map[mode][1];
+  $("#modeHint").textContent = map[mode][2];
+  $("#outProv").textContent = "";
+  if (mode === "chat") renderChat();
+  else $("#output").innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg><p>Ready — press ' + map[mode][1] + '.</p></div>';
+}
+
+/* theme: system → light → dark → system */
+let themeIdx = 0; const themes = [null, "light", "dark"];
+$("#themeBtn").onclick = () => {
+  themeIdx = (themeIdx + 1) % 3;
+  if (themes[themeIdx]) document.documentElement.setAttribute("data-theme", themes[themeIdx]);
+  else document.documentElement.removeAttribute("data-theme");
+};
+
+/* live toggle */
+$("#liveToggle").addEventListener("change", e => {
+  state.live = e.target.checked;
+  $("#baseWrap").hidden = !state.live;
+  $("#statusDot").className = "dot " + (state.live ? "live" : "demo");
+  $("#statusText").textContent = state.live ? "Live API" : "Demo engine";
+});
+
+$$(".mode-btn").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("#runBtn").onclick = run;
+
+/* init */
+buildCases(); buildFields(); loadCase(CASES[0]); setMode("investigate");
+</script>
